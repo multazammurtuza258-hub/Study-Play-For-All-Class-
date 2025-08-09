@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Study & Play — Mini App</title>
+  <style>
+    :root{
+      --accent:#2b6cb0;
+      --muted:#6b7280;
+      --card:#fff;
+      --bg:#f3f4f6;
+      --glass: rgba(255,255,255,0.7);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);min-height:100vh;color:#111}
+    header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--glass);backdrop-filter:blur(6px);position:sticky;top:0;border-bottom:1px solid rgba(0,0,0,0.05)}
+    h1{font-size:18px;margin:0;color:var(--accent)}
+    nav{display:flex;gap:8px}
+    button.tab{background:transparent;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.tab.active{background:var(--accent);color:white;box-shadow:0 4px 14px rgba(43,108,176,0.18)}
+    .container{padding:18px;max-width:980px;margin:18px auto}
+    .grid{display:grid;gap:14px}
+    .two{grid-template-columns:1fr 360px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(16,24,40,0.04);border:1px solid rgba(16,24,40,0.03)}
+    .lesson{padding:10px;border-radius:10px;border:1px dashed rgba(0,0,0,0.04);cursor:pointer}
+    .lesson:hover{transform:translateY(-2px);transition:all .15s}
+    .subject-list{display:flex;flex-wrap:wrap;gap:10px}
+    .chip{padding:6px 10px;border-radius:999px;border:1px solid rgba(0,0,0,0.06);cursor:pointer}
+    .flashcard{height:160px;display:flex;align-items:center;justify-content:center;font-size:20px;border-radius:10px;cursor:pointer;user-select:none}
+    .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+    .btn{padding:8px 12px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    .btn.primary{background:var(--accent);color:white}
+    .btn.ghost{background:transparent;border:1px solid rgba(0,0,0,0.06)}
+    .play-board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .tile{aspect-ratio:1/1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;background:linear-gradient(180deg,#fff,#f6f8fb);border:1px solid rgba(0,0,0,0.05)}
+    footer{padding:12px;text-align:center;color:var(--muted);font-size:13px;margin-top:20px}
+    @media (max-width:880px){
+      .two{grid-template-columns:1fr}
+      .play-board{grid-template-columns:repeat(3,1fr)}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Study & Play</h1>
+    <nav>
+      <button class="tab active" data-tab="study">Study</button>
+      <button class="tab" data-tab="play">Play</button>
+      <button class="tab" data-tab="profile">Profile</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- STUDY TAB -->
+    <section id="study" class="tab-panel">
+      <div class="grid two">
+        <div class="card">
+          <h2 style="margin-top:0">Lessons</h2>
+          <div style="margin:8px 0;color:var(--muted)">Pick a subject or lesson to read and practice.</div>
+
+          <div style="margin:10px 0" class="subject-list" id="subjectList">
+            <!-- chips -->
+          </div>
+
+          <div id="lessonsList" style="margin-top:12px"></div>
+        </div>
+
+        <aside class="card">
+          <h3 style="margin-top:0">Practice</h3>
+          <div style="margin:8px 0;color:var(--muted)">Flashcards & Quick Quiz</div>
+
+          <div id="flashcardWrap" style="margin-top:8px">
+            <div id="flashcard" class="flashcard card">Select a lesson →</div>
+            <div class="controls">
+              <button id="flipBtn" class="btn ghost">Flip</button>
+              <button id="nextCardBtn" class="btn">Next</button>
+              <button id="markKnownBtn" class="btn primary">Mark Known</button>
+            </div>
+            <hr style="margin:10px 0">
+            <div id="quizWrap">
+              <div id="quizQuestion" style="min-height:60px">No quiz yet.</div>
+              <div id="quizAnswers" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PLAY TAB -->
+    <section id="play" class="tab-panel" style="display:none">
+      <div class="grid">
+        <div class="card">
+          <h2 style="margin-top:0">Memory Match — Play</h2>
+          <p style="margin:6px 0;color:var(--muted)">Tap tiles to find pairs. Try to finish in few moves!</p>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+            <button id="startGame" class="btn primary">Start / Restart</button>
+            <div style="margin-left:auto;color:var(--muted)">Moves: <span id="moves">0</span> • Matches: <span id="matches">0</span></div>
+          </div>
+          <div id="board" class="play-board"></div>
+        </div>
+
+        <aside class="card">
+          <h3 style="margin-top:0">Mini Goals</h3>
+          <ol style="padding-left:18px">
+            <li>Finish memory game under 20 moves</li>
+            <li>Mark 5 flashcards as known</li>
+            <li>Complete a quiz</li>
+          </ol>
+          <hr>
+          <div>
+            <strong>Progress</strong>
+            <div id="progress" style="margin-top:8px;color:var(--muted)">No progress yet.</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PROFILE TAB -->
+    <section id="profile" class="tab-panel" style="display:none">
+      <div class="card">
+        <h2 style="margin-top:0">Profile</h2>
+        <p style="margin:6px 0;color:var(--muted)">Simple profile + local progress stored in your browser.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <label style="flex:1;min-width:220px">
+            Name<br>
+            <input id="userName" placeholder="Your name" style="width:100%;padding:8px;border-radius:8px;border:1px solid #e5e7eb;margin-top:6px">
+          </label>
+          <div style="align-self:end">
+            <button id="saveProfile" class="btn primary">Save</button>
+            <button id="clearData" class="btn ghost">Clear Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="card">
+      Tip: open developer console (F12) to see stored data for debugging. Local progress autosaves.
+    </footer>
+  </main>
+
+  <script>
+    // ====== SAMPLE CONTENT ======
+    const DATA = {
+      subjects: {
+        Math: [
+          { id: 'm1', title: 'Circles — Basics', content: 'A circle is the set of all points at equal distance from a center. Key terms: radius, diameter, chord, tangent.', cards: [
+            {q:'Radius', a:'Distance from center to a point on circle'},
+            {q:'Diameter', a:'Twice the radius'},
+            {q:'Chord', a:'A segment whose endpoints lie on the circle'}
+          ], quiz: {q:'What is diameter if radius=5?', options:['10','5','15','20'], answer: '10'}},
+          { id: 'm2', title: 'Arcs & Angles', content: 'Central angle, arc length and sector area — basics and formulae.', cards:[
+            {q:'Central angle', a:'Angle with vertex at the center'},
+            {q:'Arc length formula', a:'θ/360 * 2πr (θ in degrees)'}
+          ], quiz: {q:'Arc length for r=7 and θ=180°?', options:['22',' approx 22','44','11'], answer:' approx 22'}}
+        ],
+        Science: [
+          { id: 's1', title: 'Carbon and Its Compounds', content: 'Carbon forms long chains and various compounds — hydrocarbons, alcohols, acids.', cards:[
+            {q:'Allotropy', a:'Different forms of same element (e.g., graphite, diamond)'},
+            {q:'Hydrocarbon', a:'Compound of C and H'}
+          ], quiz: {q:'Which is an allotrope of carbon?', options:['Graphite','Water','Oxygen','Iron'], answer:'Graphite'}}
+        ],
+        English: [
+          { id:'e1', title: 'Basics — Tenses', content: 'Present, Past, Future — simple rules and examples.', cards:[
+            {q:'Simple Present', a:'I eat, you play'},
+            {q:'Simple Past', a:'I ate, you played'}
+          ], quiz: {q:'I ____ to school yesterday.', options:['go','went','gone','going'], answer:'went'}}
+        ]
+      }
+    };
+
+    // ====== UI: tabs ======
+    const tabs = document.querySelectorAll('button.tab');
+    tabs.forEach(t => t.addEventListener('click', e => {
+      tabs.forEach(x=>x.classList.remove('active'));
+      e.currentTarget.classList.add('active');
+      document.querySelectorAll('.tab-panel').forEach(p => p.style.display='none');
+      document.getElementById(e.currentTarget.dataset.tab).style.display = 'block';
+      saveState();
+      renderProgress();
+    }));
+
+    // ====== Subjects & Lessons render ======
+    const subjectList = document.getElementById('subjectList');
+    const lessonsList = document.getElementById('lessonsList');
+    const subjects = Object.keys(DATA.subjects);
+    function renderSubjects(){
+      subjectList.innerHTML = '';
+      subjects.forEach(s => {
+        const btn = document.createElement('button');
+        btn.className = 'chip';
+        btn.innerText = s;
+        btn.onclick = () => renderLessons(s);
+        subjectList.appendChild(btn);
+      });
+    }
+    function renderLessons(subject){
+      lessonsList.innerHTML = '';
+      const lessons = DATA.subjects[subject] || [];
+      lessons.forEach(l => {
+        const el = document.createElement('div');
+        el.className = 'lesson';
+        el.innerHTML = `<strong>${l.title}</strong><div style="color:var(--muted);font-size:13px;margin-top:6px">${l.content.slice(0,120)}${l.content.length>120?'...':''}</div>`;
+        el.onclick = () => openLesson(subject,l.id);
+        lessonsList.appendChild(el);
+      });
+    }
+
+    // ====== Lesson open, flashcards, quiz ======
+    let currentLesson = null;
+    const flashcardEl = document.getElementById('flashcard');
+    const flipBtn = document.getElementById('flipBtn');
+    const nextCardBtn = document.getElementById('nextCardBtn');
+    const markKnownBtn = document.getElementById('markKnownBtn');
+    const quizQuestion = document.getElementById('quizQuestion');
+    const quizAnswers = document.getElementById('quizAnswers');
+
+    function openLesson(subject, lessonId){
+      const lesson = DATA.subjects[subject].find(x=>x.id===lessonId);
+      if(!lesson) return;
+      currentLesson = {subject, lesson};
+      // show first flashcard
+      currentLesson.cardIndex = 0;
+      showFlashcard();
+      renderQuiz();
+    }
+
+    function showFlashcard(){
+      if(!currentLesson){ flashcardEl.innerText = 'Select a lesson →'; return; }
+      const cards = currentLesson.lesson.cards || [];
+      if(cards.length===0){ flashcardEl.innerText = 'No flashcards for this lesson.'; return; }
+      const c = cards[currentLesson.cardIndex % cards.length];
+      flashcardEl.dataset.side = 'q';
+      flashcardEl.innerText = c.q;
+    }
+
+    flipBtn.addEventListener('click', () => {
+      if(!currentLesson) return;
+      const cards = currentLesson.lesson.cards || [];
+      const c = cards[currentLesson.cardIndex % cards.length];
+      if(flashcardEl.dataset.side === 'q'){
+        flashcardEl.dataset.side = 'a';
+        flashcardEl.innerText = c.a;
+      } else {
+        flashcardEl.dataset.side = 'q';
+        flashcardEl.innerText = c.q;
+      }
+    });
+
+    nextCardBtn.addEventListener('click', () => {
+      if(!currentLesson) return;
+      currentLesson.cardIndex = (currentLesson.cardIndex + 1) % (currentLesson.lesson.cards.length || 1);
+      showFlashcard();
+    });
+
+    markKnownBtn.addEventListener('click', () => {
+      if(!currentLesson) return;
+      const key = 'knownCards';
+      const known = JSON.parse(localStorage.getItem(key) || '[]');
+      const id = currentLesson.lesson.id + '::' + (currentLesson.cardIndex || 0);
+      if(!known.includes(id)) known.push(id);
+      localStorage.setItem(key, JSON.stringify(known));
+      alert('Marked as known ✅');
+      renderProgress();
+    });
+
+    function renderQuiz(){
+      if(!currentLesson){ quizQuestion.innerText = 'No quiz yet.'; quizAnswers.innerHTML=''; return; }
+      const q = currentLesson.lesson.quiz;
+      if(!q){ quizQuestion.innerText = 'No quiz for this lesson.'; quizAnswers.innerHTML=''; return; }
+      quizQuestion.innerText = q.q;
+      quizAnswers.innerHTML = '';
+      q.options.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'btn ghost';
+        b.style.textAlign='left';
+        b.innerText = opt;
+        b.onclick = () => {
+          const correct = opt === q.answer;
+          if(correct){
+            alert('Correct 🎉');
+            saveQuizResult(currentLesson.lesson.id, true);
+          } else {
+            alert('Try again — the correct answer was: ' + q.answer);
+            saveQuizResult(currentLesson.lesson.id, false);
+          }
+          renderProgress();
+        };
+        quizAnswers.appendChild(b);
+      });
+    }
+
+    function saveQuizResult(lessonId, ok){
+      const key = 'quizResults';
+      const data = JSON.parse(localStorage.getItem(key) || '{}');
+      data[lessonId] = {ok, time: Date.now()};
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    // ====== Memory game ======
+    const board = document.getElementById('board');
+    const startGameBtn = document.getElementById('startGame');
+    const movesEl = document.getElementById('moves');
+    const matchesEl = document.getElementById('matches');
+    let tiles = [], first=null, second=null, moves=0, matches=0, lock=false;
+
+    function initBoard(){
+      board.innerHTML = '';
+      const icons = ['🍎','🍌','🍇','🍒','🍉','🍓','🍑','🥝'];
+      // duplicate and shuffle
+      let deck = icons.concat(icons).slice(0,16);
+      deck = deck.sort(()=>Math.random()-0.5);
+      tiles = deck.map((v,i) => ({id:i, val:v, matched:false}));
+      moves=0;matches=0;updateStats();
+      renderTiles();
+    }
+
+    function renderTiles(){
+      board.innerHTML='';
+      tiles.forEach(t => {
+        const d = document.createElement('div');
+        d.className='tile';
+        d.dataset.id = t.id;
+        d.innerText = t.matched || (t===first) || (t===second) ? t.val : '';
+        d.onclick = () => tileClicked(t,d);
+        board.appendChild(d);
+      });
+    }
+
+    function tileClicked(t, el){
+      if(lock || t.matched) return;
+      if(!first){ first = t; renderTiles(); return; }
+      if(first === t) return;
+      second = t; renderTiles();
+      moves++; updateStats();
+      if(first.val === second.val){
+        // match
+        first.matched = true; second.matched = true;
+        matches++; updateStats();
+        first=null; second=null;
+        saveState();
+        if(matches === tiles.length/2){
+          setTimeout(()=> alert('You matched all pairs! 🎉 Moves: ' + moves), 200);
+        }
+      } else {
+        lock = true;
+        setTimeout(()=>{ first=null; second=null; lock=false; renderTiles(); }, 800);
+      }
+      saveState();
+    }
+
+    function updateStats(){ movesEl.innerText = moves; matchesEl.innerText = matches; }
+
+    startGameBtn.addEventListener('click', ()=>{ initBoard(); saveState(); });
+
+    // ====== Profile & persistence ======
+    const userName = document.getElementById('userName');
+    const saveProfile = document.getElementById('saveProfile');
+    const clearData = document.getElementById('clearData');
+    saveProfile.addEventListener('click', ()=>{
+      localStorage.setItem('userName', userName.value || 'Guest');
+      alert('Profile saved');
+    });
+    clearData.addEventListener('click', ()=>{
+      if(confirm('Clear all saved progress?')){ localStorage.clear(); location.reload(); }
+    });
+
+    function saveState(){
+      const st = {
+        currentTab: document.querySelector('button.tab.active').dataset.tab,
+        moves, matches,
+        userName: userName.value || localStorage.getItem('userName') || ''
+      };
+      localStorage.setItem('appState', JSON.stringify(st));
+      localStorage.setItem('gameTiles', JSON.stringify(tiles));
+    }
+
+    function loadState(){
+      const st = JSON.parse(localStorage.getItem('appState') || '{}');
+      if(st && st.currentTab){
+        document.querySelectorAll('button.tab').forEach(t => {
+          t.classList.toggle('active', t.dataset.tab === st.currentTab);
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => p.style.display='none');
+        const panel = document.getElementById(st.currentTab);
+        if(panel) panel.style.display='block';
+      }
+      const savedTiles = JSON.parse(localStorage.getItem('gameTiles') || 'null');
+      if(savedTiles){
+        tiles = savedTiles;
+        // derive moves/matches from tiles
+        matches = tiles.filter(t=>t.matched).length/1;
+        moves = st.moves || 0;
+        renderTiles();
+        updateStats();
+      } else {
+        initBoard();
+      }
+      userName.value = localStorage.getItem('userName') || '';
+      renderSubjects();
+      renderProgress();
+    }
+
+    function renderProgress(){
+      const known = JSON.parse(localStorage.getItem('knownCards') || '[]').length;
+      const qres = JSON.parse(localStorage.getItem('quizResults') || '{}');
+      const quizDone = Object.keys(qres).length;
+      const p = document.getElementById('progress');
+      p.innerText = `Known flashcards: ${known} • Quizzes done: ${quizDone} • Memory matches: ${matches}`;
+    }
+
+    // ====== Boot ======
+    loadState();
+    // open default subject
+    renderLessons(subjects[0]);
+
+    // keyboard shortcuts (optional)
+    document.addEventListener('keydown', (e) => {
+      if(e.key === 'ArrowRight') nextCardBtn.click();
+      if(e.key === 'f') flipBtn.click();
+      if(e.key === 'm') markKnownBtn.click();
+    });
+
+    // expose small API for debugging (in console)
+    window._APP = {DATA, saveState, loadState, initBoard};
+  </script>
+</body>
+</html>
